@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خطواتي نحو الصلاة</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Start Screen */
+        .start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+            text-align: center;
+        }
+
+        .start-screen.hidden {
+            display: none;
+        }
+
+        .start-title {
+            color: white;
+            font-size: 3rem;
+            margin-bottom: 30px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .start-button {
+            padding: 25px 60px;
+            font-size: 2rem;
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.3);
+            font-weight: bold;
+        }
+
+        .start-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.4);
+        }
+
+        .start-button:active {
+            transform: scale(1.05);
+        }
+
+        /* Game Screen */
+        .game-screen {
+            display: none;
+        }
+
+        .game-screen.active {
+            display: block;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .instructions {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 1.2rem;
+            color: #333;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Shelf Area */
+        .shelf-container {
+            position: relative;
+        }
+        .shelf {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .shelf-slot {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.2);
+            border: 3px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: rgba(255, 255, 255, 0.6);
+            font-weight: bold;
+            transition: all 0.3s;
+            width: 100%;
+            height: auto;
+            position: relative;
+        }
+
+        .shelf-slot.drag-over {
+            background: rgba(255, 255, 255, 0.4);
+            border-color: white;
+            transform: scale(1.05);
+        }
+
+        .shelf-slot.filled {
+            background: transparent;
+            border: none;
+        }
+
+        .shelf-slot.shake {
+            animation: shake 0.5s;
+            border-color: #ff4444;
+            background: rgba(255, 68, 68, 0.3);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+
+        /* Images Pool */
+        .images-pool {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            margin-bottom: 30px;
+            min-height: 200px;
+        }
+
+        .prayer-card {
+            background: white;
+            border-radius: 15px;
+            padding: 10px;
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: auto;
+        }
+        
+        .prayer-card.invisible {
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .prayer-card:active {
+            cursor: grabbing;
+        }
+
+        .prayer-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0,0,0,0.3);
+        }
+
+        .prayer-card.dragging {
+            opacity: 0.7;
+        }
+
+        .prayer-card.placed {
+            cursor: default;
+        }
+
+        .prayer-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            animation: popIn 0.5s ease-out;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            color: #667eea;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+
+        .modal-content p {
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            animation: confetti-fall 3s linear;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .close-button {
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .close-button:hover {
+            background: #5568d3;
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            .start-title {
+                font-size: 2rem;
+            }
+
+            .start-button {
+                padding: 20px 40px;
+                font-size: 1.5rem;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .instructions {
+                font-size: 1rem;
+                padding: 15px;
+            }
+
+            .shelf {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .images-pool {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div class="start-screen" id="startScreen">
+        <h1 class="start-title">🕌 خطواتي نحو الصلاة 🕌</h1>
+        <button class="start-button" onclick="startGame()">🎮 ابدأ اللعبة 🎮</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div class="game-screen" id="gameScreen">
+        <div class="container">
+            <h1>🕌 خطواتي نحو الصلاة 🕌</h1>
+            
+            <!-- <div class="instructions">
+                اسحب الصور وضعها على الرف بالترتيب الصحيح من 1 إلى 5
+            </div> -->
+
+            <!-- Shelf Area -->
+            <div class="shelf-container">
+                <div class="shelf" id="shelf">
+                    <div class="shelf-slot" data-position="1">1</div>
+                    <div class="shelf-slot" data-position="2">2</div>
+                    <div class="shelf-slot" data-position="3">3</div>
+                    <div class="shelf-slot" data-position="4">4</div>
+                    <div class="shelf-slot" data-position="5">5</div>
+                </div>
+            </div>
+
+            <!-- Images Pool -->
+            <div class="images-pool" id="imagesPool"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="celebrationModal">
+        <div class="modal-content">
+            <h2>🎉 أحسنت! 🎉</h2>
+            <p>لقد رتبت خطوات الصلاة بشكل صحيح!<br>ممتاز يا بطل! 🌟</p>
+            <button class="close-button" onclick="playAgain()">العب مرة أخرى</button>
+        </div>
+    </div>
+
+    <audio id="startSound" src="start.mp3" preload="auto"></audio>
+    <audio id="clapSound" src="clap.mp3" preload="auto"></audio>
+    <audio id="wrongSound" src="wrong.mp3" preload="auto"></audio>
+
+    <script>
+        const steps = [
+            { id: 1, image: '1.png' },
+            { id: 2, image: '2.png' },
+            { id: 3, image: '3.png' },
+            { id: 4, image: '4.png' },
+            { id: 5, image: '5.png' }
+        ];
+
+        let placedCards = {};
+
+        function startGame() {
+            // Play start sound
+            const startSound = document.getElementById('startSound');
+            startSound.play().catch(e => console.log('Audio play failed:', e));
+
+            // Hide start screen and show game
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.add('active');
+
+            // Initialize game
+            initGame();
+        }
+
+        function initGame() {
+            placedCards = {};
+            const imagesPool = document.getElementById('imagesPool');
+            const shelf = document.getElementById('shelf');
+            
+            // Clear shelf
+            shelf.querySelectorAll('.prayer-card').forEach(card => card.remove());
+            shelf.querySelectorAll('.shelf-slot').forEach(slot => {
+                slot.classList.remove('filled');
+                slot.textContent = slot.dataset.position;
+            });
+
+            // Shuffle and create cards
+            const shuffled = shuffleArray([...steps]);
+            imagesPool.innerHTML = '';
+
+            shuffled.forEach(step => {
+                const card = createCard(step);
+                imagesPool.appendChild(card);
+            });
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function createCard(step) {
+            const card = document.createElement('div');
+            card.className = 'prayer-card';
+            card.draggable = true;
+            card.dataset.stepId = step.id;
+            card.innerHTML = `<img src="${step.image}" alt="خطوة ${step.id}">`;
+
+            card.addEventListener('dragstart', handleDragStart);
+            card.addEventListener('dragend', handleDragEnd);
+
+            return card;
+        }
+
+        let draggedCard = null;
+        let draggedStepId = null;
+
+        function handleDragStart(e) {
+            draggedCard = this;
+            draggedStepId = this.dataset.stepId;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+        }
+
+        function handleDragEnd() {
+            this.classList.remove('dragging');
+        }
+
+        // Setup shelf slots
+        document.querySelectorAll('.shelf-slot').forEach(slot => {
+            slot.addEventListener('dragover', handleDragOver);
+            slot.addEventListener('drop', handleDrop);
+            slot.addEventListener('dragleave', handleDragLeave);
+        });
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            if (!this.classList.contains('filled')) {
+                this.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave() {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            this.classList.remove('drag-over');
+
+            if (draggedCard && !this.classList.contains('filled')) {
+                const position = parseInt(this.dataset.position);
+                const stepId = parseInt(draggedStepId);
+
+                // Check if correct position
+                if (position === stepId) {
+                    // CORRECT! Place card on shelf
+                    this.innerHTML = '';
+                    const clonedCard = draggedCard.cloneNode(true);
+                    clonedCard.draggable = false;
+                    clonedCard.classList.add('placed');
+                    this.appendChild(clonedCard);
+                    this.classList.add('filled');
+
+                    // Make original card invisible instead of removing
+                    draggedCard.classList.add('invisible');
+                    draggedCard.draggable = false;
+
+                    // Store placement
+                    placedCards[position] = stepId;
+
+                    // Check if all placed correctly
+                    if (Object.keys(placedCards).length === 5) {
+                        setTimeout(() => showCelebration(), 500);
+                    }
+                } else {
+                    // WRONG! Shake and play wrong sound
+                    this.classList.add('shake');
+                    playWrongSound();
+
+                    setTimeout(() => {
+                        this.classList.remove('shake');
+                    }, 500);
+                }
+            }
+
+            draggedCard = null;
+            draggedStepId = null;
+        }
+
+        function playWrongSound() {
+            const wrongSound = document.getElementById('wrongSound');
+            wrongSound.currentTime = 0;
+            wrongSound.play().catch(e => console.log('Audio play failed:', e));
+        }
+
+        function showCelebration() {
+            const modal = document.getElementById('celebrationModal');
+            modal.classList.add('active');
+
+            // Play clap sound
+            const clapSound = document.getElementById('clapSound');
+            clapSound.play().catch(e => console.log('Audio play failed:', e));
+
+            // Create confetti
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => createConfetti(), i * 30);
+            }
+        }
+
+        function createConfetti() {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * 100 + '%';
+            confetti.style.top = '-10px';
+            confetti.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+            document.body.appendChild(confetti);
+
+            setTimeout(() => confetti.remove(), 3000);
+        }
+
+        function playAgain() {
+            const modal = document.getElementById('celebrationModal');
+            modal.classList.remove('active');
+            
+            const clapSound = document.getElementById('clapSound');
+            clapSound.pause();
+            clapSound.currentTime = 0;
+            // Show start screen again
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
